@@ -375,6 +375,146 @@ footer {
   font-size: 12px;
 }
 
+.intro .experimental {
+  color: #ffcf82;
+  font-size: 12px;
+  margin-top: 10px;
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.overview-stat {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 14px 16px;
+}
+
+.overview-stat > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.overview-stat strong {
+  display: block;
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 7px;
+}
+
+.section-heading,.filter-actions,.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-heading { margin-bottom: 12px; }
+.section-heading h2 { font-size: 16px; }
+
+.control-button,select {
+  border: 1px solid #354664;
+  border-radius: 7px;
+  background: #172237;
+  color: #e4ecff;
+  font: inherit;
+  font-size: 13px;
+  padding: 8px 11px;
+  cursor: pointer;
+}
+
+.control-button:hover,select:hover { border-color: #83a8ff; }
+.control-button[aria-pressed=true] { background: #293b60; border-color: #7598e4; }
+.control-button:disabled { opacity: .42; cursor: default; }
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.card-stamp {
+  display: block;
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+
+.filters label,.sort-label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.filter-actions { margin-left: auto; color: var(--muted); font-size: 12px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 10px 18px; margin: 0 20px 10px; }
+.chart-legend span { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
+.chart-legend i { width: 10px; height: 10px; border-radius: 50%; }
+.chart-panel { display: flex; flex-direction: column; }
+.chart-panel .plot { flex: 1; min-height: 300px; }
+.metadata div { padding: 8px 0; }
+.detail-reset { margin: 0 20px 16px; }
+
+@media(min-width:1100px) {
+  .metadata { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 14px; }
+  .metadata div:last-child { grid-column: 1 / -1; }
+}
+
+.info {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  margin-left: 3px;
+  border: 1px solid #6a83b1;
+  border-radius: 50%;
+  background: transparent;
+  color: #b8cbef;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: help;
+  vertical-align: middle;
+}
+
+#metric-help {
+  position: fixed;
+  z-index: 100;
+  width: max-content;
+  max-width: min(300px,calc(100vw - 16px));
+  padding: 10px 13px;
+  background: #1b2941;
+  color: #edf3ff;
+  border: 1px solid #6a83b1;
+  border-radius: 8px;
+  box-shadow: 0 6px 20px #0006;
+  font-size: 13px;
+  line-height: 1.5;
+  pointer-events: none;
+}
+
+.record-link { border: 0; background: transparent; padding: 0; color: #9abaff; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.selected-row { background: #1b2a48; }
+.pagination { border-top: 1px solid var(--line); padding: 12px 20px; color: var(--muted); font-size: 12px; }
+.pagination > div { display: flex; gap: 8px; }
+#tooltip { max-width: calc(100% - 24px); white-space: normal; }
+
 @media(max-width:800px) {
   .shell {
     width: calc(100% - 32px);
@@ -388,6 +528,7 @@ footer {
   .card-metric strong {
     font-size: 21px;
   }
+  .overview { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 
 @media(max-width:560px) {
@@ -413,6 +554,13 @@ footer {
   th,td {
     padding-inline: 13px;
   }
+  .overview-stat { padding: 12px; }
+  .overview-stat strong { font-size: 22px; }
+  .filters label { flex: 1; min-width: 125px; }
+  .filter-actions { width: 100%; margin-left: 0; }
+  .panel-heading { flex-wrap: wrap; }
+  .chart-panel .plot { min-height: 250px; flex: none; }
+  .pagination { padding-inline: 13px; }
 }
 </style>
 </head>
@@ -422,44 +570,64 @@ footer {
 </header>
 <main class="shell">
   <section class="intro" aria-labelledby="title">
-    <div><h1 id="title">Market forecasts</h1><p id="cadence"></p></div>
+    <div><h1 id="title">Market forecasts</h1><p id="cadence"></p><p class="experimental">Experimental forecasts · Live model monitoring</p></div>
     <dl class="timestamps">
       <div><dt>Last published <span>UTC</span></dt><dd id="published">—</dd></div>
       <div><dt>Page built <span>UTC</span></dt><dd id="built">—</dd></div>
     </dl>
   </section>
+  <section class="overview" aria-label="Market overview">
+    <div class="overview-stat"><span>Available assets <button class="info" type="button" data-help="availability" aria-label="About available assets">?</button></span><strong id="available-assets">—</strong></div>
+    <div class="overview-stat"><span>Upward signals <button class="info" type="button" data-help="long" aria-label="About upward signals">?</button></span><strong id="long-count">—</strong></div>
+    <div class="overview-stat"><span>Downward signals <button class="info" type="button" data-help="short" aria-label="About downward signals">?</button></span><strong id="short-count">—</strong></div>
+    <div class="overview-stat"><span>Abstaining <button class="info" type="button" data-help="abstain" aria-label="About abstaining">?</button></span><strong id="abstain-count">—</strong></div>
+  </section>
+  <div class="section-heading"><h2>Asset forecasts</h2><button id="all-assets" class="control-button" type="button" aria-pressed="true">Compare all assets</button></div>
   <section class="assets" id="assets" aria-label="Asset forecasts"></section>
+  <section class="filters" aria-label="Forecast history filters">
+    <label>Time range <select id="time-range"><option value="all">All available</option><option value="24">Last 24 hours</option><option value="72">Last 3 days</option><option value="168">Last 7 days</option></select></label>
+    <label>Signal <select id="signal-filter"><option value="all">All signals</option><option value="LONG">LONG · Upward</option><option value="SHORT">SHORT · Downward</option><option value="ABSTAIN">ABSTAIN · No trade</option></select></label>
+    <div class="filter-actions"><span id="filter-count" role="status"></span><button id="reset-filters" class="control-button" type="button">Reset filters</button></div>
+  </section>
   <div class="details">
     <section class="panel chart-panel" aria-labelledby="history-title">
       <div class="panel-heading">
         <div><h2 id="history-title">Forecast history</h2><p id="history-subtitle"></p></div>
         <div class="segmented" aria-label="Chart metric">
-          <button type="button" data-metric="p_up" aria-pressed="true">P(up)</button>
-          <button type="button" data-metric="exp_return" aria-pressed="false">Log return</button>
+          <button type="button" data-metric="p_up" data-help="p_up" aria-pressed="true">P(up)</button>
+          <button type="button" data-metric="exp_return" data-help="exp_return" aria-pressed="false">Log return</button>
         </div>
       </div>
+      <div id="chart-legend" class="chart-legend" aria-label="Chart assets"></div>
       <div class="plot" id="plot"><canvas id="chart" role="img"></canvas><div id="chart-empty" class="empty" hidden></div><output id="tooltip" hidden></output></div>
     </section>
     <section class="panel model-panel" aria-labelledby="model-title">
       <div class="panel-heading"><div><h2 id="model-title">Forecast details</h2><p id="model-subtitle"></p></div></div>
       <dl class="metadata">
-        <div><dt>Status</dt><dd id="model-status">—</dd></div>
+        <div><dt>Status <button class="info" type="button" data-help="freshness" aria-label="About forecast status">?</button></dt><dd id="model-status">—</dd></div>
+        <div><dt>Signal <button class="info" type="button" data-help="signal" aria-label="About signal">?</button></dt><dd id="selected-signal">—</dd></div>
+        <div><dt>Probability of rise <button class="info" type="button" data-help="p_up" aria-label="About probability of rise">?</button></dt><dd id="selected-probability">—</dd></div>
+        <div><dt>Expected log return <button class="info" type="button" data-help="exp_return" aria-label="About expected log return">?</button></dt><dd id="selected-return">—</dd></div>
         <div><dt>Candle open <span>UTC</span></dt><dd id="bar-time">—</dd></div>
+        <div><dt>Forecast target <button class="info" type="button" data-help="target" aria-label="About forecast target">?</button></dt><dd id="target-time">—</dd></div>
         <div><dt>Generated <span>UTC</span></dt><dd id="predicted-at">—</dd></div>
-        <div><dt>Model version</dt><dd><code id="model-version">—</code></dd></div>
+        <div><dt>Model version <button class="info" type="button" data-help="version" aria-label="About model version">?</button></dt><dd><code id="model-version">—</code></dd></div>
       </dl>
+      <button id="clear-selection" class="control-button detail-reset" type="button" hidden>Back to latest forecast</button>
     </section>
   </div>
   <section class="panel ledger" aria-labelledby="signals-title">
-    <div class="panel-heading"><div><h2 id="signals-title">Recent signals</h2><p id="signals-subtitle"></p></div></div>
+    <div class="panel-heading"><div><h2 id="signals-title">Forecast records</h2><p id="signals-subtitle"></p></div><label class="sort-label">Sort by <select id="sort-order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="probability">Highest probability up</option><option value="return">Highest expected return</option></select></label></div>
     <div class="table-wrap"><table>
-      <thead><tr><th scope="col">Candle open (UTC)</th><th scope="col">P(up)</th><th scope="col">Expected log return</th><th scope="col">Signal</th><th scope="col">Model version</th></tr></thead>
+      <thead><tr><th scope="col">Asset</th><th scope="col">Candle open (UTC)</th><th scope="col">P(up) <button class="info" type="button" data-help="p_up" aria-label="About P(up)">?</button></th><th scope="col">Expected log return <button class="info" type="button" data-help="exp_return" aria-label="About expected log return">?</button></th><th scope="col">Signal <button class="info" type="button" data-help="signal" aria-label="About signal">?</button></th><th scope="col">Model version</th></tr></thead>
       <tbody id="signal-rows"></tbody>
     </table></div>
+    <div class="pagination"><span id="page-count"></span><div><button id="prev-page" class="control-button" type="button">Previous</button><button id="next-page" class="control-button" type="button">Next</button></div></div>
   </section>
-  <footer>Expected returns are model estimates expressed as log returns.</footer>
+  <footer>Forecasts are experimental model estimates. The probability describes the estimated direction of price movement over the forecast horizon. It does not measure guaranteed accuracy.</footer>
 </main>
-<script id="forecast-data" type="application/json">{"builtAt": "2026-12-21T15:14:33.707635+00:00", "publishedAt": "2026-12-21T14:56:46.889406+00:00", "barSeconds": 3600.0, "horizon": 4, "assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.438, "exp_return": -0.000853, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-21T14:55:11.164422+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4686, "exp_return": 0.001997, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-20T20:49:40.401Z"}, {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.438, "exp_return": -0.000853, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-21T14:55:11.164422+00:00"}]}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.4828, "exp_return": -0.001329, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-21T14:55:11.835031+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4748, "exp_return": -0.001618, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-20T20:49:41.421Z"}, {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.4828, "exp_return": -0.001329, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-21T14:55:11.835031+00:00"}]}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.4542, "exp_return": -0.000277, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-21T14:55:12.568193+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4449, "exp_return": -0.001795, "signal": "SHORT", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-20T20:49:42.360Z"}, {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.4542, "exp_return": -0.000277, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-21T14:55:12.568193+00:00"}]}]}</script>
+<div id="metric-help" role="tooltip" hidden></div>
+<script id="forecast-data" type="application/json">{"builtAt": "2026-12-21T16:11:33.056701+00:00", "publishedAt": "2026-12-21T14:56:46.889406+00:00", "barSeconds": 3600.0, "horizon": 4, "assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.438, "exp_return": -0.000853, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-21T14:55:11.164422+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4686, "exp_return": 0.001997, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-20T20:49:40.401Z"}, {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.438, "exp_return": -0.000853, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-21T14:55:11.164422+00:00"}]}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.4828, "exp_return": -0.001329, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-21T14:55:11.835031+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4748, "exp_return": -0.001618, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-20T20:49:41.421Z"}, {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.4828, "exp_return": -0.001329, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-21T14:55:11.835031+00:00"}]}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.4542, "exp_return": -0.000277, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-21T14:55:12.568193+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4449, "exp_return": -0.001795, "signal": "SHORT", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-20T20:49:42.360Z"}, {"bar_time": "2026-12-21T13:00:00+00:00", "p_up": 0.4542, "exp_return": -0.000277, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-21T14:55:12.568193+00:00"}]}]}</script>
 <script>"use strict";
 
 const data = JSON.parse(document.getElementById("forecast-data").textContent);
@@ -478,11 +646,29 @@ const formatDate = (value) => value ? dateFormat.format(new Date(value)) : "—"
 const probability = (value) => Number.isFinite(value) ? (value * 100).toFixed(1) + "%" : "—";
 const logReturn = (value) => Number.isFinite(value)
   ? (value > 0 ? "+" : "") + (value * 100).toFixed(2) + "%" : "—";
+const horizonHours = data.barSeconds * data.horizon / 3600;
+const horizonLabel = horizonHours + "h forecast";
+const colors = ["#8db0ff", "#60dac4", "#f8c172", "#d4a8ff", "#ff96ad"];
+const help = {
+  availability: "Number of configured assets with a published forecast. A forecast may be stale if publishing has been delayed.",
+  p_up: "Estimated probability that the price at the end of the forecast horizon will exceed the last closed candle price. 50% means an even chance according to the model.",
+  exp_return: "The model's estimate of the natural logarithm of the future price divided by the current price, displayed as a percentage. Positive suggests a rise and negative suggests a fall. For small changes it is close to an ordinary percentage return.",
+  signal: "The model combines the predicted direction and expected return using configured thresholds and a fee allowance to choose LONG, SHORT or ABSTAIN.",
+  long: "LONG indicates the model estimates sufficient upward probability and positive expected return to meet its signal thresholds.",
+  short: "SHORT indicates the model estimates sufficient downward probability and negative expected return to meet its signal thresholds.",
+  abstain: "ABSTAIN means the direction or expected return did not meet the signal thresholds. The model does not recommend taking a position.",
+  freshness: "Current means the latest source candle closed less than two candle intervals ago. Historical identifies a previously published forecast.",
+  target: "The close time of the candle reached after the forecast horizon, measured from the close of the source candle. This is when the forecast outcome can be evaluated.",
+  version: "Unique identifier of the exact trained model used for the forecast, allowing predictions to be traced back to a specific version."
+};
 const plot = byId("plot");
 const canvas = byId("chart");
 const tooltip = byId("tooltip");
-let activeIndex = 0;
+const PAGE_SIZE = 12;
+let activeIndex = -1;
 let metric = "p_up";
+let page = 0;
+let selected = null;
 let chartPoints = [];
 let hover = null;
 
@@ -496,7 +682,9 @@ function element(tag, text = "", className = "") {
 function signalTag(signal) {
   const styles = {LONG: "long", SHORT: "short", ABSTAIN: ""};
   const known = Object.hasOwn(styles, signal);
-  return element("span", known ? signal : "Unavailable", "tag " + (known ? styles[signal] : ""));
+  const tag = element("span", known ? signal : "Unavailable", "tag " + (known ? styles[signal] : ""));
+  if (known) tag.dataset.help = signal.toLowerCase();
+  return tag;
 }
 
 function freshness(record) {
@@ -511,20 +699,30 @@ function updateStatus() {
   const current = states.filter((state) => state === "Current").length;
   const missing = states.filter((state) => state === "Unavailable").length;
   const status = byId("status");
-  if (current === states.length) {
-    status.textContent = "Forecasts current";
-    status.className = "status fresh";
-  } else {
-    status.textContent = missing === states.length ? "No published forecasts"
-      : current === 0 && missing === 0 ? "Forecasts stale"
-      : current + " of " + states.length + " assets current";
-    status.className = "status stale";
-  }
+  status.textContent = current === states.length ? "Forecasts current"
+    : missing === states.length ? "No published forecasts"
+    : current === 0 && missing === 0 ? "Forecasts stale" : current + " of " + states.length + " assets current";
+  status.className = "status " + (current === states.length ? "fresh" : "stale");
+  renderForecastDetails();
+}
 
-  const [label, style] = freshness(data.assets[activeIndex].latest);
-  const selected = byId("model-status");
-  selected.textContent = label;
-  selected.className = style;
+function updateOverview() {
+  const latest = data.assets.map((asset) => asset.latest).filter(Boolean);
+  byId("available-assets").textContent = latest.length + " / " + data.assets.length;
+  for (const signal of ["LONG", "SHORT", "ABSTAIN"]) {
+    byId(signal.toLowerCase() + "-count").textContent = latest.filter((record) => record.signal === signal).length;
+  }
+}
+
+function chooseAsset(index) {
+  activeIndex = index;
+  page = 0;
+  selected = null;
+  byId("all-assets").setAttribute("aria-pressed", String(index === -1));
+  byId("assets").querySelectorAll("button").forEach((card, position) => {
+    card.setAttribute("aria-pressed", String(position === index));
+  });
+  render();
 }
 
 function renderCards() {
@@ -537,44 +735,87 @@ function renderCards() {
     label.append(element("span", "/" + asset.quote, "quote"));
     heading.append(label, signalTag(asset.latest?.signal));
     const metrics = element("span", "", "card-metrics");
-    for (const [name, value] of [
-      ["Probability up", probability(asset.latest?.p_up)],
-      ["Expected log return", logReturn(asset.latest?.exp_return)]
+    for (const [name, value, key] of [
+      ["Probability up", probability(asset.latest?.p_up), "p_up"],
+      ["Expected log return", logReturn(asset.latest?.exp_return), "exp_return"]
     ]) {
       const item = element("span", "", "card-metric");
-      item.append(element("span", name), element("strong", value));
+      const caption = element("span", name + " ⓘ");
+      caption.dataset.help = key;
+      item.append(caption, element("strong", value));
       metrics.append(item);
     }
-    button.append(heading, metrics);
-    button.addEventListener("click", () => {
-      activeIndex = index;
-      byId("assets").querySelectorAll("button").forEach((card, position) => {
-        card.setAttribute("aria-pressed", String(position === activeIndex));
-      });
-      resetHover();
-      renderDetails();
-    });
+    const stamp = element("span", asset.latest ? "Latest candle · " + formatDate(asset.latest.bar_time) + " UTC" : "No published forecast", "card-stamp");
+    button.append(heading, metrics, stamp);
+    button.addEventListener("click", () => chooseAsset(index));
     return button;
   });
   byId("assets").replaceChildren(...cards);
 }
 
-function renderDetails() {
-  const asset = data.assets[activeIndex];
-  const record = asset.latest;
-  byId("history-subtitle").textContent = asset.symbol + " · " + asset.history.length + " published " + (asset.history.length === 1 ? "forecast" : "forecasts");
-  byId("model-subtitle").textContent = asset.symbol + " · " + horizonLabel;
-  byId("signals-subtitle").textContent = asset.symbol;
+function filteredRecords() {
+  const assets = activeIndex === -1 ? data.assets : [data.assets[activeIndex]];
+  const records = assets.flatMap((asset) => asset.history.map((entry) => ({asset, entry})));
+  const reference = Math.max(...records.map(({entry}) => Date.parse(entry.bar_time)));
+  const hours = byId("time-range").value;
+  const signal = byId("signal-filter").value;
+  const cutoff = hours === "all" ? -Infinity : reference - Number(hours) * 3600000;
+  return records.filter(({entry}) => Date.parse(entry.bar_time) > cutoff
+    && (signal === "all" || entry.signal === signal));
+}
+
+function renderForecastDetails() {
+  const asset = selected?.asset ?? (activeIndex === -1
+    ? data.assets.find((item) => item.latest) ?? data.assets[0] : data.assets[activeIndex]);
+  const record = selected?.entry ?? asset?.latest;
+  const historical = selected && selected.entry.bar_time !== selected.asset.latest?.bar_time;
+  byId("model-subtitle").textContent = asset.symbol + " · " + horizonLabel + (selected ? " · Selected record" : " · Latest");
+  const [label, style] = historical ? ["Historical", ""] : record ? freshness(record) : [asset ? "Unavailable" : "All assets", ""];
+  byId("model-status").textContent = label;
+  byId("model-status").className = style;
+  byId("selected-signal").replaceChildren(record ? signalTag(record.signal) : document.createTextNode("—"));
+  byId("selected-probability").textContent = probability(record?.p_up);
+  byId("selected-return").textContent = logReturn(record?.exp_return);
   byId("bar-time").textContent = formatDate(record?.bar_time);
+  byId("target-time").textContent = record ? formatDate(Date.parse(record.bar_time) + (data.horizon + 1) * data.barSeconds * 1000) + " UTC" : "—";
   byId("predicted-at").textContent = formatDate(record?.predicted_at);
   byId("model-version").textContent = record?.model_version ?? "—";
-  updateStatus();
+  byId("clear-selection").hidden = selected === null;
+  byId("clear-selection").textContent = activeIndex === -1 ? "Clear forecast selection" : "Back to latest forecast";
+}
 
-  const history = asset.history.slice(-8).reverse();
-  const rows = history.map((entry) => {
+function renderTable(records) {
+  const order = byId("sort-order").value;
+  const sorted = records.slice().sort((a, b) => {
+    const time = Date.parse(b.entry.bar_time) - Date.parse(a.entry.bar_time);
+    if (order === "oldest") return -time;
+    if (order === "probability") return b.entry.p_up - a.entry.p_up || time;
+    if (order === "return") return b.entry.exp_return - a.entry.exp_return || time;
+    return time;
+  });
+  const pages = Math.max(1, Math.ceil(sorted.length / PAGE_SIZE));
+  page = Math.min(page, pages - 1);
+  const start = page * PAGE_SIZE;
+  const rows = sorted.slice(start, start + PAGE_SIZE).map((item) => {
+    const {asset, entry} = item;
     const row = element("tr");
-    row.append(element("td", formatDate(entry.bar_time)), element("td", probability(entry.p_up)),
-      element("td", logReturn(entry.exp_return)));
+    if (selected?.asset === asset && selected.entry === entry) row.className = "selected-row";
+    const dateCell = element("td");
+    const button = element("button", formatDate(entry.bar_time), "record-link");
+    button.type = "button";
+    button.setAttribute("aria-label", "Inspect " + asset.symbol + " forecast at " + formatDate(entry.bar_time) + " UTC");
+    button.setAttribute("aria-pressed", String(selected?.asset === asset && selected.entry === entry));
+    button.addEventListener("click", () => {
+      selected = item;
+      renderForecastDetails();
+      row.parentElement.querySelectorAll("tr").forEach((other) => {
+        const active = other === row;
+        other.classList.toggle("selected-row", active);
+        other.querySelector("button")?.setAttribute("aria-pressed", String(active));
+      });
+    });
+    dateCell.append(button);
+    row.append(element("td", asset.symbol), dateCell, element("td", probability(entry.p_up)), element("td", logReturn(entry.exp_return)));
     const signal = element("td");
     signal.append(signalTag(entry.signal));
     const version = element("td");
@@ -586,25 +827,34 @@ function renderDetails() {
   });
   if (!rows.length) {
     const row = element("tr");
-    const cell = element("td", "No published signal history for this asset.", "empty");
-    cell.colSpan = 5;
+    const cell = element("td", "No forecast records match these filters.", "empty");
+    cell.colSpan = 6;
     row.append(cell);
     rows.push(row);
   }
   byId("signal-rows").replaceChildren(...rows);
-  drawChart();
+  byId("page-count").textContent = sorted.length ? (start + 1) + "–" + Math.min(start + PAGE_SIZE, sorted.length) + " of " + sorted.length + " records" : "0 records";
+  byId("prev-page").disabled = page === 0;
+  byId("next-page").disabled = page >= pages - 1;
 }
 
 function drawChart() {
-  const asset = data.assets[activeIndex];
-  const values = asset.history.filter((entry) => Number.isFinite(entry[metric]));
-  const metricName = metric === "p_up" ? "Probability of an upward return" : "Expected log return";
+  const records = filteredRecords().filter(({entry}) => Number.isFinite(entry[metric]));
   const empty = byId("chart-empty");
+  const legend = byId("chart-legend");
+  const assets = data.assets.filter((asset) => records.some((record) => record.asset === asset));
+  legend.replaceChildren(...assets.map((asset) => {
+    const item = element("span", asset.symbol);
+    const swatch = element("i");
+    swatch.style.backgroundColor = colors[data.assets.indexOf(asset) % colors.length];
+    item.prepend(swatch);
+    return item;
+  }));
   chartPoints = [];
-  canvas.hidden = values.length === 0;
-  empty.hidden = values.length !== 0;
-  empty.textContent = "No published forecasts to chart.";
-  if (!values.length) return;
+  canvas.hidden = !records.length;
+  empty.hidden = !!records.length;
+  empty.textContent = "No forecasts match these filters.";
+  if (!records.length) return;
 
   const width = plot.clientWidth;
   const height = plot.clientHeight;
@@ -614,19 +864,13 @@ function drawChart() {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.scale(density, density);
-
-  const series = values.map((entry) => entry[metric]);
-  const extent = Math.max(0.005, ...series.map(Math.abs)) * 1.12;
+  const extent = Math.max(0.005, ...records.map(({entry}) => Math.abs(entry[metric]))) * 1.12;
   const low = metric === "p_up" ? 0 : -extent;
   const high = metric === "p_up" ? 1 : extent;
-  const left = 58;
-  const right = width - 12;
-  const top = 12;
-  const bottom = height - 34;
-  const start = Date.parse(values[0].bar_time);
-  const end = Date.parse(values.at(-1).bar_time);
-  const x = (timestamp) => start === end ? (left + right) / 2
-    : left + (right - left) * (timestamp - start) / (end - start);
+  const left = 56, right = width - 15, top = 14, bottom = height - 34;
+  const timestamps = records.map(({entry}) => Date.parse(entry.bar_time));
+  const start = Math.min(...timestamps), end = Math.max(...timestamps);
+  const x = (timestamp) => start === end ? (left + right) / 2 : left + (right - left) * (timestamp - start) / (end - start);
   const y = (value) => bottom - (value - low) / (high - low) * (bottom - top);
   const formatValue = metric === "p_up" ? probability : logReturn;
 
@@ -636,7 +880,7 @@ function drawChart() {
   for (let i = 0; i <= 4; i++) {
     const tick = low + (high - low) * i / 4;
     const position = y(tick);
-    ctx.strokeStyle = i === 2 ? "#465b82" : "#26334b";
+    ctx.strokeStyle = i === 2 ? "#52698e" : "#26334b";
     ctx.beginPath();
     ctx.moveTo(left, position);
     ctx.lineTo(right, position);
@@ -649,39 +893,40 @@ function drawChart() {
     ctx.fillText(timeFormat.format(timestamp) + (timeFormat === axisTime ? " UTC" : ""), x(timestamp), bottom + 20);
   }
 
-  chartPoints = values.map((entry) => ({
-    x: x(Date.parse(entry.bar_time)), y: y(entry[metric]), entry
-  }));
-  ctx.strokeStyle = "#8db0ff";
-  ctx.fillStyle = "#8db0ff";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  chartPoints.forEach((point, index) => {
-    const previous = chartPoints[index - 1];
-    if (previous && Date.parse(point.entry.bar_time) - Date.parse(previous.entry.bar_time) <= data.barSeconds * 1500) {
-      ctx.lineTo(point.x, point.y);
-    } else {
-      ctx.moveTo(point.x, point.y);
+  for (const asset of assets) {
+    const points = records.filter((record) => record.asset === asset)
+      .sort((a, b) => Date.parse(a.entry.bar_time) - Date.parse(b.entry.bar_time))
+      .map((record) => ({...record, x: x(Date.parse(record.entry.bar_time)), y: y(record.entry[metric])}));
+    chartPoints.push(...points);
+    ctx.strokeStyle = colors[data.assets.indexOf(asset) % colors.length];
+    ctx.fillStyle = ctx.strokeStyle;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    points.forEach((point, index) => {
+      const previous = points[index - 1];
+      if (previous && Date.parse(point.entry.bar_time) - Date.parse(previous.entry.bar_time) <= data.barSeconds * 1500) {
+        ctx.lineTo(point.x, point.y);
+      } else ctx.moveTo(point.x, point.y);
+    });
+    ctx.stroke();
+    for (const point of points) {
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, points.length <= 20 ? 3.5 : 2, 0, 2 * Math.PI);
+      ctx.fill();
     }
-  });
-  ctx.stroke();
-  const latest = chartPoints.at(-1);
-  ctx.beginPath();
-  ctx.arc(latest.x, latest.y, 3.5, 0, 2 * Math.PI);
-  ctx.fill();
-  canvas.setAttribute("aria-label", metricName + " for " + asset.symbol + ". Latest value "
-    + formatValue(latest.entry[metric]) + ". " + chartPoints.length + " forecasts.");
-
+  }
+  canvas.setAttribute("aria-label", (metric === "p_up" ? "Probability of rise" : "Expected log return")
+    + " for " + assets.map((asset) => asset.symbol).join(", ") + ". " + records.length + " forecast records.");
   if (hover !== null) {
-    const point = chartPoints.reduce((nearest, item) =>
-      Math.abs(item.x - hover) < Math.abs(nearest.x - hover) ? item : nearest);
+    const nearest = chartPoints.reduce((best, point) =>
+      Math.hypot(point.x - hover.x, point.y - hover.y) < Math.hypot(best.x - hover.x, best.y - hover.y) ? point : best);
     ctx.strokeStyle = "#b5c7ed";
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.moveTo(point.x, top);
-    ctx.lineTo(point.x, bottom);
+    ctx.moveTo(nearest.x, top);
+    ctx.lineTo(nearest.x, bottom);
     ctx.stroke();
-    tooltip.textContent = formatDate(point.entry.bar_time) + " UTC  ·  " + formatValue(point.entry[metric]);
+    tooltip.textContent = nearest.asset.symbol + " · " + formatDate(nearest.entry.bar_time) + " UTC · " + formatValue(nearest.entry[metric]) + " · " + nearest.entry.signal;
     tooltip.hidden = false;
   }
 }
@@ -691,11 +936,31 @@ function resetHover() {
   tooltip.hidden = true;
 }
 
+function render() {
+  resetHover();
+  const records = filteredRecords();
+  const scope = activeIndex === -1 ? "All assets" : data.assets[activeIndex].symbol;
+  byId("filter-count").textContent = records.length + " matching forecasts";
+  byId("history-subtitle").textContent = scope + " · " + records.length + " forecast records · Select a chart point to inspect";
+  byId("signals-subtitle").textContent = scope + " · Select a candle timestamp to inspect its forecast";
+  renderForecastDetails();
+  renderTable(records);
+  drawChart();
+}
+
 canvas.addEventListener("pointermove", (event) => {
-  hover = event.clientX - canvas.getBoundingClientRect().left;
+  const rect = canvas.getBoundingClientRect();
+  hover = {x: event.clientX - rect.left, y: event.clientY - rect.top};
   drawChart();
 });
 canvas.addEventListener("pointerleave", () => { resetHover(); drawChart(); });
+canvas.addEventListener("click", () => {
+  if (!hover || !chartPoints.length) return;
+  selected = chartPoints.reduce((best, point) =>
+    Math.hypot(point.x - hover.x, point.y - hover.y) < Math.hypot(best.x - hover.x, best.y - hover.y) ? point : best);
+  renderForecastDetails();
+  renderTable(filteredRecords());
+});
 document.querySelectorAll("[data-metric]").forEach((button) => {
   button.addEventListener("click", () => {
     metric = button.dataset.metric;
@@ -706,14 +971,68 @@ document.querySelectorAll("[data-metric]").forEach((button) => {
     drawChart();
   });
 });
+byId("all-assets").addEventListener("click", () => chooseAsset(-1));
+for (const id of ["time-range", "signal-filter"]) {
+  byId(id).addEventListener("change", () => { page = 0; selected = null; render(); });
+}
+byId("sort-order").addEventListener("change", () => { page = 0; renderTable(filteredRecords()); });
+byId("prev-page").addEventListener("click", () => { page--; renderTable(filteredRecords()); });
+byId("next-page").addEventListener("click", () => { page++; renderTable(filteredRecords()); });
+byId("clear-selection").addEventListener("click", () => { selected = null; render(); });
+byId("reset-filters").addEventListener("click", () => {
+  byId("time-range").value = "all";
+  byId("signal-filter").value = "all";
+  byId("sort-order").value = "newest";
+  chooseAsset(-1);
+});
 
-const horizonHours = data.barSeconds * data.horizon / 3600;
-const horizonLabel = horizonHours + "h forecast";
+const helpTooltip = byId("metric-help");
+let helpAnchor = null;
+function hideHelp() {
+  helpAnchor?.removeAttribute("aria-describedby");
+  helpAnchor = null;
+  helpTooltip.hidden = true;
+}
+function showHelp(anchor) {
+  if (!anchor || !help[anchor.dataset.help]) return;
+  hideHelp();
+  helpAnchor = anchor;
+  helpTooltip.textContent = help[anchor.dataset.help];
+  helpTooltip.hidden = false;
+  anchor.setAttribute("aria-describedby", "metric-help");
+  const rect = anchor.getBoundingClientRect();
+  const box = helpTooltip.getBoundingClientRect();
+  helpTooltip.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - box.width - 8)) + "px";
+  helpTooltip.style.top = (rect.bottom + box.height + 8 <= window.innerHeight ? rect.bottom + 8 : Math.max(8, rect.top - box.height - 8)) + "px";
+}
+document.addEventListener("pointerover", (event) => {
+  const anchor = event.target.closest("[data-help]");
+  if (anchor && anchor !== helpAnchor) showHelp(anchor);
+});
+document.addEventListener("pointerout", (event) => {
+  if (helpAnchor && !helpAnchor.contains(event.relatedTarget) && document.activeElement !== helpAnchor) hideHelp();
+});
+document.addEventListener("focusin", (event) => {
+  const anchor = event.target.closest("[data-help]");
+  if (anchor) showHelp(anchor);
+});
+document.addEventListener("focusout", () => hideHelp());
+document.addEventListener("click", (event) => {
+  const anchor = event.target.closest(".info");
+  if (anchor) showHelp(anchor);
+  else if (!event.target.closest("[data-help]")) hideHelp();
+});
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") hideHelp(); });
+window.addEventListener("scroll", hideHelp, true);
+window.addEventListener("resize", hideHelp);
+
 byId("cadence").textContent = horizonLabel + " horizon · " + data.barSeconds / 3600 + "h candles";
 byId("built").textContent = formatDate(data.builtAt);
 byId("published").textContent = formatDate(data.publishedAt);
+updateOverview();
 renderCards();
-renderDetails();
+render();
+updateStatus();
 new ResizeObserver(drawChart).observe(plot);
 setInterval(updateStatus, 60000);
 </script>
