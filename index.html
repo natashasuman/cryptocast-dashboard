@@ -466,6 +466,21 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   font-size: 11px;
 }
 
+.card-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.regime { font-size: 12px; font-weight: 600; color: #c5d1e9; }
+.regime.bullish { color: #8de2ce; }
+.regime.bearish { color: #ffb3ca; }
+.regime.high_volatility { color: #ffcf82; }
+.regime.unavailable { color: var(--muted); }
+
 .filters {
   display: flex;
   align-items: end;
@@ -490,6 +505,19 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chart-legend span { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
 .chart-legend i { width: 10px; height: 10px; border-radius: 50%; }
 .chart-panel { display: flex; flex-direction: column; }
+.chart-panel .panel-heading { flex-wrap: wrap; }
+.performance { margin-bottom: 16px; }
+.performance .panel-heading { flex-wrap: wrap; }
+.performance-note { padding: 12px 20px 16px; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.performance td small { display: block; margin-top: 5px; color: var(--muted); font-size: 11px; }
+.performance td code { margin-left: 8px; font-size: 11px; }
+.performance .small-sample { color: #ffcf82; }
+.comparison-summary { display: flex; flex-wrap: wrap; gap: 10px 22px; font-size: 12px; color: var(--muted); margin: 0 20px 10px; }
+.comparison-summary strong { color: #eef3ff; margin-left: 5px; }
+.chart-legend i.actual { background: transparent; border: 2px solid #c5d1e9; }
+.chart-legend i.predicted { background: #c5d1e9; }
+.metadata dd { overflow-wrap: anywhere; }
+#range-label { font-size: inherit; padding: 0; }
 .chart-panel .plot { flex: 1; min-height: 300px; }
 .metadata div { padding: 8px 0; }
 .detail-reset { margin: 0 20px 16px; }
@@ -616,6 +644,7 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   <section class="filters" aria-label="Forecast history filters">
     <label>Time range <select id="time-range"><option value="all">All available</option><option value="24">Last 24 hours</option><option value="72">Last 3 days</option><option value="168">Last 7 days</option></select></label>
     <label>Signal <select id="signal-filter"><option value="all">All signals</option><option value="LONG">LONG · Upward</option><option value="SHORT">SHORT · Downward</option><option value="ABSTAIN">ABSTAIN · No trade</option></select></label>
+    <label>Market regime <select id="regime-filter"><option value="all">All regimes</option><option value="bullish">Bullish</option><option value="bearish">Bearish</option><option value="sideways">Sideways</option><option value="high_volatility">High volatility</option><option value="unavailable">Unavailable</option></select></label>
     <div class="filter-actions"><span id="filter-count" role="status"></span><button id="reset-filters" class="control-button" type="button">Reset filters</button></div>
   </section>
   <div class="details">
@@ -625,9 +654,14 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
         <div class="segmented" aria-label="Chart metric">
           <button type="button" data-metric="p_up" data-help="p_up" aria-pressed="true">P(up)</button>
           <button type="button" data-metric="exp_return" data-help="exp_return" aria-pressed="false">Log return</button>
+          <button type="button" data-metric="comparison" data-help="actual" aria-pressed="false">Forecast vs actual</button>
         </div>
       </div>
       <div id="chart-legend" class="chart-legend" aria-label="Chart assets"></div>
+      <div id="comparison-summary" class="comparison-summary" hidden>
+        <span>Mean error <button class="info" type="button" data-help="error" aria-label="About mean error">?</button> <strong id="mean-error"></strong></span>
+        <span>Inside range <button class="info" type="button" data-help="coverage" aria-label="About coverage">?</button> <strong id="coverage"></strong></span>
+      </div>
       <div class="plot" id="plot"><canvas id="chart" role="img"></canvas><div id="chart-empty" class="empty" hidden></div><output id="tooltip" hidden></output></div>
     </section>
     <section class="panel model-panel" aria-labelledby="model-title">
@@ -635,8 +669,15 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       <dl class="metadata">
         <div><dt>Status <button class="info" type="button" data-help="freshness" aria-label="About forecast status">?</button></dt><dd id="model-status">—</dd></div>
         <div><dt>Signal <button class="info" type="button" data-help="signal" aria-label="About signal">?</button></dt><dd id="selected-signal">—</dd></div>
+        <div><dt>Market regime <button class="info" type="button" data-help="regime" aria-label="About market regimes">?</button></dt><dd id="selected-regime">—</dd></div>
+        <div><dt>Prior 24h return <button class="info" type="button" data-help="trend" aria-label="About prior return">?</button></dt><dd id="selected-trend">—</dd></div>
+        <div><dt>24h volatility <button class="info" type="button" data-help="volatility" aria-label="About volatility">?</button></dt><dd id="selected-volatility">—</dd></div>
         <div><dt>Probability of rise <button class="info" type="button" data-help="p_up" aria-label="About probability of rise">?</button></dt><dd id="selected-probability">—</dd></div>
         <div><dt>Expected log return <button class="info" type="button" data-help="exp_return" aria-label="About expected log return">?</button></dt><dd id="selected-return">—</dd></div>
+        <div><dt><span id="range-label"></span> <button class="info" type="button" data-help="range" aria-label="About the prediction range">?</button></dt><dd id="selected-range">—</dd></div>
+        <div><dt>Actual log return <button class="info" type="button" data-help="actual" aria-label="About actual log return">?</button></dt><dd id="selected-actual">—</dd></div>
+        <div><dt>Absolute error <button class="info" type="button" data-help="error" aria-label="About forecast error">?</button></dt><dd id="selected-error">—</dd></div>
+        <div><dt>Range result <button class="info" type="button" data-help="coverage" aria-label="About range result">?</button></dt><dd id="range-result">—</dd></div>
         <div><dt>Candle open <span>UTC</span></dt><dd id="bar-time">—</dd></div>
         <div><dt>Forecast target <button class="info" type="button" data-help="target" aria-label="About forecast target">?</button></dt><dd id="target-time">—</dd></div>
         <div><dt>Generated <span>UTC</span></dt><dd id="predicted-at">—</dd></div>
@@ -645,10 +686,31 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       <button id="clear-selection" class="control-button detail-reset" type="button" hidden>Back to latest forecast</button>
     </section>
   </div>
+  <section class="panel performance" aria-labelledby="performance-title">
+    <div class="panel-heading">
+      <div><h2 id="performance-title">Model performance</h2><p id="performance-scope"></p></div>
+      <div class="segmented" aria-label="Performance data">
+        <button type="button" data-performance="published" aria-pressed="true">Published forecasts</button>
+        <button type="button" data-performance="validation" aria-pressed="false">Walk-forward tests</button>
+      </div>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th scope="col">Asset · Model version</th><th scope="col">Samples</th>
+        <th scope="col">Accuracy <button class="info" type="button" data-help="accuracy" aria-label="About direction accuracy">?</button></th>
+        <th scope="col">MCC <button class="info" type="button" data-help="mcc" aria-label="About MCC">?</button></th>
+        <th scope="col">Calibration error <button class="info" type="button" data-help="ece" aria-label="About calibration error">?</button></th>
+        <th scope="col">Brier score <button class="info" type="button" data-help="brier" aria-label="About Brier score">?</button></th>
+        <th scope="col">Return RMSE <button class="info" type="button" data-help="rmse" aria-label="About return RMSE">?</button></th>
+      </tr></thead>
+      <tbody id="performance-rows"></tbody>
+    </table></div>
+    <p id="performance-note" class="performance-note"></p>
+  </section>
   <section class="panel ledger" aria-labelledby="signals-title">
     <div class="panel-heading"><div><h2 id="signals-title">Forecast records</h2><p id="signals-subtitle"></p></div><label class="sort-label">Sort by <select id="sort-order"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="probability">Highest probability up</option><option value="return">Highest expected return</option></select></label></div>
     <div class="table-wrap"><table>
-      <thead><tr><th scope="col">Asset</th><th scope="col">Candle open (UTC)</th><th scope="col">P(up) <button class="info" type="button" data-help="p_up" aria-label="About P(up)">?</button></th><th scope="col">Expected log return <button class="info" type="button" data-help="exp_return" aria-label="About expected log return">?</button></th><th scope="col">Signal <button class="info" type="button" data-help="signal" aria-label="About signal">?</button></th><th scope="col">Model version</th></tr></thead>
+      <thead><tr><th scope="col">Asset</th><th scope="col">Candle open (UTC)</th><th scope="col">P(up) <button class="info" type="button" data-help="p_up" aria-label="About P(up)">?</button></th><th scope="col">Expected log return <button class="info" type="button" data-help="exp_return" aria-label="About expected log return">?</button></th><th scope="col">Actual log return <button class="info" type="button" data-help="actual" aria-label="About actual log return">?</button></th><th scope="col">Absolute error</th><th scope="col">Signal <button class="info" type="button" data-help="signal" aria-label="About signal">?</button></th><th scope="col">Market regime <button class="info" type="button" data-help="regime" aria-label="About market regimes">?</button></th><th scope="col">Model version</th></tr></thead>
       <tbody id="signal-rows"></tbody>
     </table></div>
     <div class="pagination"><span id="page-count"></span><div><button id="prev-page" class="control-button" type="button">Previous</button><button id="next-page" class="control-button" type="button">Next</button></div></div>
@@ -656,8 +718,119 @@ select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   <footer>Forecasts are experimental model estimates. The probability describes the estimated direction of price movement over the forecast horizon. It does not measure guaranteed accuracy.</footer>
 </main>
 <div id="metric-help" role="tooltip" hidden></div>
-<script id="forecast-data" type="application/json">{"builtAt": "2026-12-27T19:57:10.945203+00:00", "publishedAt": "2026-12-26T23:57:09.733227+00:00", "barSeconds": 3600.0, "horizon": 4, "assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4245, "exp_return": -0.002247, "signal": "SHORT", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-26T23:57:07.261850+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4686, "exp_return": 0.001997, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-20T20:49:40.401Z"}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.438, "exp_return": -0.000853, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-21T14:55:11.164Z"}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4584, "exp_return": -0.000182, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-22T20:34:27.099Z"}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.46, "exp_return": 0.001927, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-23T22:33:41.165Z"}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4214, "exp_return": -0.00056, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-24T23:42:55.482Z"}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4245, "exp_return": -0.002247, "signal": "SHORT", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-26T23:57:07.261850+00:00"}]}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4945, "exp_return": 0.000519, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-26T23:57:07.667164+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4748, "exp_return": -0.001618, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-20T20:49:41.421Z"}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.4828, "exp_return": -0.001329, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-21T14:55:11.835Z"}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4785, "exp_return": 0.000593, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-22T20:34:27.880Z"}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.4842, "exp_return": 0.00079, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-23T22:33:41.612Z"}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4738, "exp_return": -0.001151, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-24T23:42:56.606Z"}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4945, "exp_return": 0.000519, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-26T23:57:07.667164+00:00"}]}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.481, "exp_return": 0.001247, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-26T23:57:08.102840+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4449, "exp_return": -0.001795, "signal": "SHORT", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-20T20:49:42.360Z"}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.4542, "exp_return": -0.000277, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-21T14:55:12.568Z"}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4654, "exp_return": -0.000355, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-22T20:34:28.625Z"}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.4657, "exp_return": -0.000623, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-23T22:33:42.039Z"}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4696, "exp_return": 0.001399, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-24T23:42:57.735Z"}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.481, "exp_return": 0.001247, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-26T23:57:08.102840+00:00"}]}], "horizons": {"1": {"assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": null, "history": []}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": null, "history": []}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": null, "history": []}], "latestGeneratedAt": null}, "4": {"assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4245, "exp_return": -0.002247, "signal": "SHORT", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-26T23:57:07.261850+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4686, "exp_return": 0.001997, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-20T20:49:40.401Z"}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.438, "exp_return": -0.000853, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-21T14:55:11.164Z"}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4584, "exp_return": -0.000182, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-22T20:34:27.099Z"}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.46, "exp_return": 0.001927, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-23T22:33:41.165Z"}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4214, "exp_return": -0.00056, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-24T23:42:55.482Z"}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4245, "exp_return": -0.002247, "signal": "SHORT", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-26T23:57:07.261850+00:00"}]}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4945, "exp_return": 0.000519, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-26T23:57:07.667164+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4748, "exp_return": -0.001618, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-20T20:49:41.421Z"}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.4828, "exp_return": -0.001329, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-21T14:55:11.835Z"}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4785, "exp_return": 0.000593, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-22T20:34:27.880Z"}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.4842, "exp_return": 0.00079, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-23T22:33:41.612Z"}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4738, "exp_return": -0.001151, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-24T23:42:56.606Z"}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4945, "exp_return": 0.000519, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-26T23:57:07.667164+00:00"}]}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.481, "exp_return": 0.001247, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-26T23:57:08.102840+00:00"}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4449, "exp_return": -0.001795, "signal": "SHORT", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-20T20:49:42.360Z"}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.4542, "exp_return": -0.000277, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-21T14:55:12.568Z"}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4654, "exp_return": -0.000355, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-22T20:34:28.625Z"}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.4657, "exp_return": -0.000623, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-23T22:33:42.039Z"}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4696, "exp_return": 0.001399, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-24T23:42:57.735Z"}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.481, "exp_return": 0.001247, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-26T23:57:08.102840+00:00"}]}], "latestGeneratedAt": "2026-12-26T23:57:08.102840+00:00"}, "24": {"assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": null, "history": []}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": null, "history": []}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": null, "history": []}], "latestGeneratedAt": null}, "168": {"assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": null, "history": []}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": null, "history": []}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": null, "history": []}], "latestGeneratedAt": null}}}</script>
+<script id="forecast-data" type="application/json">{"builtAt": "2026-12-27T20:14:52.510488+00:00", "publishedAt": "2026-12-26T23:57:09.733227+00:00", "barSeconds": 3600.0, "horizon": 4, "assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4245, "exp_return": -0.002247, "signal": "SHORT", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-26T23:57:07.261850+00:00", "regime": "sideways", "ret_log_24": -0.013643934388833046, "daily_volatility": 0.022132248720807397, "outcome": "resolved", "realized_return": -0.0009096116967292629, "interval_samples": 5}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4686, "exp_return": 0.001997, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-20T20:49:40.401Z", "regime": "sideways", "ret_log_24": -0.0011213375004963666, "daily_volatility": 0.027892662518455794, "outcome": "resolved", "realized_return": -0.009217988494330687, "interval_samples": 0}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.438, "exp_return": -0.000853, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-21T14:55:11.164Z", "regime": "bearish", "ret_log_24": -0.041542834585731825, "daily_volatility": 0.034022674569708596, "outcome": "resolved", "realized_return": -0.006608884663842103, "interval_samples": 1}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4584, "exp_return": -0.000182, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-22T20:34:27.099Z", "regime": "sideways", "ret_log_24": 0.013924116979705303, "daily_volatility": 0.03162997840846576, "outcome": "resolved", "realized_return": 0.055443531343691156, "interval_samples": 2}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.46, "exp_return": 0.001927, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-23T22:33:41.165Z", "regime": "sideways", "ret_log_24": -0.022625847251726228, "daily_volatility": 0.030772973459595284, "outcome": "resolved", "realized_return": 0.003099232583851586, "interval_samples": 3}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4214, "exp_return": -0.00056, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-24T23:42:55.482Z", "regime": "bullish", "ret_log_24": 0.041359289918711184, "daily_volatility": 0.030217344229995804, "outcome": "resolved", "realized_return": 0.006441736264694065, "interval_samples": 4}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4245, "exp_return": -0.002247, "signal": "SHORT", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-26T23:57:07.261850+00:00", "regime": "sideways", "ret_log_24": -0.013643934388833046, "daily_volatility": 0.022132248720807397, "outcome": "resolved", "realized_return": -0.0009096116967292629, "interval_samples": 5}], "benchmark": {"samples": 5832, "folds": 4, "model": {"accuracy": 0.4952, "mcc": -0.0075, "ece": 0.0417, "brier_score": 0.2517, "rmse": 0.010437}, "baseline": {"accuracy": 0.4798, "mcc": -0.0406, "ece": 0.2202, "brier_score": 0.2981, "rmse": 0.009821}}}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4945, "exp_return": 0.000519, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-26T23:57:07.667164+00:00", "regime": "sideways", "ret_log_24": -0.007778993081038799, "daily_volatility": 0.0196624301965205, "outcome": "resolved", "realized_return": 0.0002283539496126703, "interval_samples": 5}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4748, "exp_return": -0.001618, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-20T20:49:41.421Z", "regime": "sideways", "ret_log_24": 0.0072534697637696155, "daily_volatility": 0.03171041781066463, "outcome": "resolved", "realized_return": -0.008815580161570458, "interval_samples": 0}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.4828, "exp_return": -0.001329, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-21T14:55:11.835Z", "regime": "bearish", "ret_log_24": -0.0474383015110833, "daily_volatility": 0.04455994215052187, "outcome": "resolved", "realized_return": -0.008212105762295856, "interval_samples": 1}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4785, "exp_return": 0.000593, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-22T20:34:27.880Z", "regime": "sideways", "ret_log_24": 0.0027288095285076253, "daily_volatility": 0.03744213896765165, "outcome": "resolved", "realized_return": 0.042438473246318865, "interval_samples": 2}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.4842, "exp_return": 0.00079, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-23T22:33:41.612Z", "regime": "sideways", "ret_log_24": -0.02028406315337783, "daily_volatility": 0.02828352517529295, "outcome": "resolved", "realized_return": 0.007913627819341263, "interval_samples": 3}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4738, "exp_return": -0.001151, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-24T23:42:56.606Z", "regime": "sideways", "ret_log_24": 0.024414443627338578, "daily_volatility": 0.029116640864604745, "outcome": "resolved", "realized_return": 0.004030932731499367, "interval_samples": 4}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4945, "exp_return": 0.000519, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-26T23:57:07.667164+00:00", "regime": "sideways", "ret_log_24": -0.007778993081038799, "daily_volatility": 0.0196624301965205, "outcome": "resolved", "realized_return": 0.0002283539496126703, "interval_samples": 5}], "benchmark": {"samples": 5832, "folds": 4, "model": {"accuracy": 0.5101, "mcc": 0.0175, "ece": 0.0197, "brier_score": 0.2504, "rmse": 0.01248}, "baseline": {"accuracy": 0.4834, "mcc": -0.0332, "ece": 0.2166, "brier_score": 0.2967, "rmse": 0.012129}}}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.481, "exp_return": 0.001247, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-26T23:57:08.102840+00:00", "regime": "bearish", "ret_log_24": -0.022420985365243062, "daily_volatility": 0.021107158090052636, "outcome": "unavailable", "interval_samples": 5}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4449, "exp_return": -0.001795, "signal": "SHORT", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-20T20:49:42.360Z", "regime": "sideways", "ret_log_24": 0.007155367911467536, "daily_volatility": 0.03466210316576712, "outcome": "resolved", "realized_return": -0.013521614911311387, "interval_samples": 0}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.4542, "exp_return": -0.000277, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-21T14:55:12.568Z", "regime": "bearish", "ret_log_24": -0.058627921819308426, "daily_volatility": 0.04072101444969761, "outcome": "resolved", "realized_return": -0.009735820990081552, "interval_samples": 1}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4654, "exp_return": -0.000355, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-22T20:34:28.625Z", "regime": "sideways", "ret_log_24": 0.013371736965889447, "daily_volatility": 0.03434342468769713, "outcome": "resolved", "realized_return": 0.041229018799008296, "interval_samples": 2}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.4657, "exp_return": -0.000623, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-23T22:33:42.039Z", "regime": "sideways", "ret_log_24": -0.03797924806521635, "daily_volatility": 0.038672649116944145, "outcome": "resolved", "realized_return": 0.003389833754511524, "interval_samples": 3}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4696, "exp_return": 0.001399, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-24T23:42:57.735Z", "regime": "bullish", "ret_log_24": 0.032871901043581175, "daily_volatility": 0.028573941733937354, "outcome": "resolved", "realized_return": 0.007033643129959327, "interval_samples": 4}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.481, "exp_return": 0.001247, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-26T23:57:08.102840+00:00", "regime": "bearish", "ret_log_24": -0.022420985365243062, "daily_volatility": 0.021107158090052636, "outcome": "unavailable", "interval_samples": 5}], "benchmark": {"samples": 5832, "folds": 4, "model": {"accuracy": 0.4957, "mcc": -0.025, "ece": 0.0319, "brier_score": 0.2512, "rmse": 0.013242}, "baseline": {"accuracy": 0.4902, "mcc": -0.0198, "ece": 0.2098, "brier_score": 0.2939, "rmse": 0.01286}}}], "horizons": {"1": {"assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": null, "history": [], "benchmark": null}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": null, "history": [], "benchmark": null}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": null, "history": [], "benchmark": null}], "latestGeneratedAt": null}, "4": {"assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4245, "exp_return": -0.002247, "signal": "SHORT", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-26T23:57:07.261850+00:00", "regime": "sideways", "ret_log_24": -0.013643934388833046, "daily_volatility": 0.022132248720807397, "outcome": "resolved", "realized_return": -0.0009096116967292629, "interval_samples": 5}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4686, "exp_return": 0.001997, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-20T20:49:40.401Z", "regime": "sideways", "ret_log_24": -0.0011213375004963666, "daily_volatility": 0.027892662518455794, "outcome": "resolved", "realized_return": -0.009217988494330687, "interval_samples": 0}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.438, "exp_return": -0.000853, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-21T14:55:11.164Z", "regime": "bearish", "ret_log_24": -0.041542834585731825, "daily_volatility": 0.034022674569708596, "outcome": "resolved", "realized_return": -0.006608884663842103, "interval_samples": 1}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4584, "exp_return": -0.000182, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-22T20:34:27.099Z", "regime": "sideways", "ret_log_24": 0.013924116979705303, "daily_volatility": 0.03162997840846576, "outcome": "resolved", "realized_return": 0.055443531343691156, "interval_samples": 2}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.46, "exp_return": 0.001927, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-23T22:33:41.165Z", "regime": "sideways", "ret_log_24": -0.022625847251726228, "daily_volatility": 0.030772973459595284, "outcome": "resolved", "realized_return": 0.003099232583851586, "interval_samples": 3}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4214, "exp_return": -0.00056, "signal": "ABSTAIN", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-24T23:42:55.482Z", "regime": "bullish", "ret_log_24": 0.041359289918711184, "daily_volatility": 0.030217344229995804, "outcome": "resolved", "realized_return": 0.006441736264694065, "interval_samples": 4}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4245, "exp_return": -0.002247, "signal": "SHORT", "model_version": "a68e224d3034430bfa461fa7b2d95718788fd243457d00bbfb3cff015093f5b0", "predicted_at": "2026-12-26T23:57:07.261850+00:00", "regime": "sideways", "ret_log_24": -0.013643934388833046, "daily_volatility": 0.022132248720807397, "outcome": "resolved", "realized_return": -0.0009096116967292629, "interval_samples": 5}], "benchmark": {"samples": 5832, "folds": 4, "model": {"accuracy": 0.4952, "mcc": -0.0075, "ece": 0.0417, "brier_score": 0.2517, "rmse": 0.010437}, "baseline": {"accuracy": 0.4798, "mcc": -0.0406, "ece": 0.2202, "brier_score": 0.2981, "rmse": 0.009821}}}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4945, "exp_return": 0.000519, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-26T23:57:07.667164+00:00", "regime": "sideways", "ret_log_24": -0.007778993081038799, "daily_volatility": 0.0196624301965205, "outcome": "resolved", "realized_return": 0.0002283539496126703, "interval_samples": 5}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4748, "exp_return": -0.001618, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-20T20:49:41.421Z", "regime": "sideways", "ret_log_24": 0.0072534697637696155, "daily_volatility": 0.03171041781066463, "outcome": "resolved", "realized_return": -0.008815580161570458, "interval_samples": 0}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.4828, "exp_return": -0.001329, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-21T14:55:11.835Z", "regime": "bearish", "ret_log_24": -0.0474383015110833, "daily_volatility": 0.04455994215052187, "outcome": "resolved", "realized_return": -0.008212105762295856, "interval_samples": 1}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4785, "exp_return": 0.000593, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-22T20:34:27.880Z", "regime": "sideways", "ret_log_24": 0.0027288095285076253, "daily_volatility": 0.03744213896765165, "outcome": "resolved", "realized_return": 0.042438473246318865, "interval_samples": 2}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.4842, "exp_return": 0.00079, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-23T22:33:41.612Z", "regime": "sideways", "ret_log_24": -0.02028406315337783, "daily_volatility": 0.02828352517529295, "outcome": "resolved", "realized_return": 0.007913627819341263, "interval_samples": 3}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4738, "exp_return": -0.001151, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-24T23:42:56.606Z", "regime": "sideways", "ret_log_24": 0.024414443627338578, "daily_volatility": 0.029116640864604745, "outcome": "resolved", "realized_return": 0.004030932731499367, "interval_samples": 4}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.4945, "exp_return": 0.000519, "signal": "ABSTAIN", "model_version": "5bed42889555b67d4f2130c2a9c0faea4f3fdc3527a7da499c78dc3675312cd6", "predicted_at": "2026-12-26T23:57:07.667164+00:00", "regime": "sideways", "ret_log_24": -0.007778993081038799, "daily_volatility": 0.0196624301965205, "outcome": "resolved", "realized_return": 0.0002283539496126703, "interval_samples": 5}], "benchmark": {"samples": 5832, "folds": 4, "model": {"accuracy": 0.5101, "mcc": 0.0175, "ece": 0.0197, "brier_score": 0.2504, "rmse": 0.01248}, "baseline": {"accuracy": 0.4834, "mcc": -0.0332, "ece": 0.2166, "brier_score": 0.2967, "rmse": 0.012129}}}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.481, "exp_return": 0.001247, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-26T23:57:08.102840+00:00", "regime": "bearish", "ret_log_24": -0.022420985365243062, "daily_volatility": 0.021107158090052636, "outcome": "unavailable", "interval_samples": 5}, "history": [{"bar_time": "2026-12-20T19:00:00.000Z", "p_up": 0.4449, "exp_return": -0.001795, "signal": "SHORT", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-20T20:49:42.360Z", "regime": "sideways", "ret_log_24": 0.007155367911467536, "daily_volatility": 0.03466210316576712, "outcome": "resolved", "realized_return": -0.013521614911311387, "interval_samples": 0}, {"bar_time": "2026-12-21T13:00:00.000Z", "p_up": 0.4542, "exp_return": -0.000277, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-21T14:55:12.568Z", "regime": "bearish", "ret_log_24": -0.058627921819308426, "daily_volatility": 0.04072101444969761, "outcome": "resolved", "realized_return": -0.009735820990081552, "interval_samples": 1}, {"bar_time": "2026-12-22T19:00:00.000Z", "p_up": 0.4654, "exp_return": -0.000355, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-22T20:34:28.625Z", "regime": "sideways", "ret_log_24": 0.013371736965889447, "daily_volatility": 0.03434342468769713, "outcome": "resolved", "realized_return": 0.041229018799008296, "interval_samples": 2}, {"bar_time": "2026-12-23T21:00:00.000Z", "p_up": 0.4657, "exp_return": -0.000623, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-23T22:33:42.039Z", "regime": "sideways", "ret_log_24": -0.03797924806521635, "daily_volatility": 0.038672649116944145, "outcome": "resolved", "realized_return": 0.003389833754511524, "interval_samples": 3}, {"bar_time": "2026-12-24T22:00:00.000Z", "p_up": 0.4696, "exp_return": 0.001399, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-24T23:42:57.735Z", "regime": "bullish", "ret_log_24": 0.032871901043581175, "daily_volatility": 0.028573941733937354, "outcome": "resolved", "realized_return": 0.007033643129959327, "interval_samples": 4}, {"bar_time": "2026-12-26T22:00:00+00:00", "p_up": 0.481, "exp_return": 0.001247, "signal": "ABSTAIN", "model_version": "bbc46702ca3497618d05cfbaa8cece02343313d4ad1bdb215523ddfe8112dc93", "predicted_at": "2026-12-26T23:57:08.102840+00:00", "regime": "bearish", "ret_log_24": -0.022420985365243062, "daily_volatility": 0.021107158090052636, "outcome": "unavailable", "interval_samples": 5}], "benchmark": {"samples": 5832, "folds": 4, "model": {"accuracy": 0.4957, "mcc": -0.025, "ece": 0.0319, "brier_score": 0.2512, "rmse": 0.013242}, "baseline": {"accuracy": 0.4902, "mcc": -0.0198, "ece": 0.2098, "brier_score": 0.2939, "rmse": 0.01286}}}], "latestGeneratedAt": "2026-12-26T23:57:08.102840+00:00"}, "24": {"assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": null, "history": [], "benchmark": null}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": null, "history": [], "benchmark": null}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": null, "history": [], "benchmark": null}], "latestGeneratedAt": null}, "168": {"assets": [{"symbol": "BTCUSDT", "base": "BTC", "quote": "USDT", "latest": null, "history": [], "benchmark": null}, {"symbol": "ETHUSDT", "base": "ETH", "quote": "USDT", "latest": null, "history": [], "benchmark": null}, {"symbol": "SOLUSDT", "base": "SOL", "quote": "USDT", "latest": null, "history": [], "benchmark": null}], "latestGeneratedAt": null}}, "intervalCoverage": 0.9, "minIntervalSamples": 30}</script>
 <script>"use strict";
+
+// Match the monitor's 0.5 direction threshold and ten equal-width probability bins.
+function scoreForecasts(entries) {
+  const bins = Array.from({length: 10}, () => ({sum: 0, rises: 0}));
+  let tp = 0, tn = 0, fp = 0, fn = 0;
+  let brier = 0, squaredError = 0, squaredActual = 0;
+  for (const entry of entries) {
+    const p = entry.p_up;
+    const actual = entry.realized_return;
+    const up = actual > 0;
+    if (p >= 0.5) {
+      if (up) tp++;
+      else fp++;
+    } else if (up) fn++;
+    else tn++;
+    const bin = bins[Math.min(9, Math.floor(p * 10))];
+    bin.sum += p;
+    bin.rises += Number(up);
+    brier += (p - Number(up)) ** 2;
+    squaredError += (entry.exp_return - actual) ** 2;
+    squaredActual += actual ** 2;
+  }
+  const samples = entries.length;
+  if (!samples) return {samples, model: {}, baseline: {}};
+  const denominator = Math.sqrt((tp + fp) * (tp + fn) * (tn + fp) * (tn + fn));
+  const calibration = bins.reduce((sum, bin) => sum + Math.abs(bin.sum - bin.rises), 0);
+  return {
+    samples,
+    model: {
+      accuracy: (tp + tn) / samples,
+      mcc: denominator ? (tp * tn - fp * fn) / denominator : null,
+      ece: calibration / samples,
+      brier_score: brier / samples,
+      rmse: Math.sqrt(squaredError / samples)
+    },
+    baseline: {brier_score: 0.25, rmse: Math.sqrt(squaredActual / samples)}
+  };
+}
+
+let performanceView = "published";
+
+function performanceRows() {
+  if (performanceView === "validation") {
+    const assets = activeIndex === -1 ? data.assets : [data.assets[activeIndex]];
+    return assets.filter(asset => asset.latest).map(asset => ({
+      asset, version: asset.latest.model_version, scores: asset.benchmark
+    }));
+  }
+  const groups = new Map();
+  for (const {asset, entry} of visibleRecords) {
+    if (!Number.isFinite(entry.realized_return) || !Number.isFinite(entry.exp_return)
+      || !Number.isFinite(entry.p_up) || entry.p_up < 0 || entry.p_up > 1) continue;
+    const key = asset.symbol + "/" + entry.model_version;
+    if (!groups.has(key)) groups.set(key, {asset, version: entry.model_version, entries: []});
+    groups.get(key).entries.push(entry);
+  }
+  return Array.from(groups.values(), ({asset, version, entries}) => ({
+    asset, version, scores: scoreForecasts(entries)
+  }));
+}
+
+function renderPerformance() {
+  const historical = performanceView === "validation";
+  const scope = activeIndex === -1 ? "All assets" : data.assets[activeIndex].symbol;
+  byId("performance-scope").textContent = scope + " · " + horizonLabel() +
+    (historical ? " · Latest model per asset" : " · Completed forecasts matching your filters");
+  byId("performance-note").textContent = historical
+    ? "Reference scores use the previous hour’s direction and zero return. These tests use historical validation folds. Time, signal and regime filters apply to published forecasts."
+    : "Reference scores use a 50% chance of a rise and zero return. Small samples can give misleading results. Scores include abstentions.";
+  const formats = {
+    accuracy: probability,
+    mcc: value => Number.isFinite(value) ? value.toFixed(3) : "—",
+    ece: errorText,
+    brier_score: value => Number.isFinite(value) ? value.toFixed(4) : "—",
+    rmse: errorText
+  };
+  const rows = performanceRows().map(({asset, version, scores}) => {
+    const row = element("tr");
+    const name = element("td", asset.symbol);
+    const code = element("code", version?.slice(0, 10) ?? "—");
+    code.title = version;
+    name.append(code);
+    row.append(name);
+    if (!scores) {
+      const missing = element("td", "No validation report for this model");
+      missing.colSpan = 6;
+      row.append(missing);
+      return row;
+    }
+    const count = element("td", scores.samples.toLocaleString("en-US"));
+    if (historical) count.append(element("small", scores.folds + " folds"));
+    else if (scores.samples < 30) count.append(element("small", "Small sample", "small-sample"));
+    row.append(count);
+    for (const [key, format] of Object.entries(formats)) {
+      const cell = element("td", format(scores.model[key]));
+      if (Number.isFinite(scores.baseline[key])) {
+        cell.append(element("small", "Ref " + format(scores.baseline[key])));
+      }
+      row.append(cell);
+    }
+    return row;
+  });
+  if (!rows.length) {
+    const row = element("tr");
+    const message = element("td", historical ? "No published model for this horizon." : "No completed forecasts match these filters.", "empty");
+    message.colSpan = 7;
+    row.append(message);
+    rows.push(row);
+  }
+  byId("performance-rows").replaceChildren(...rows);
+}
 
 const data = JSON.parse(document.getElementById("forecast-data").textContent);
 const byId = (id) => document.getElementById(id);
@@ -683,6 +856,23 @@ function horizonText(horizon) {
 const horizonLabel = () => horizonText(data.horizon) + " forecast";
 const colors = ["#8db0ff", "#60dac4", "#f8c172", "#d4a8ff", "#ff96ad"];
 const help = {
+  accuracy: "Share of correct directions. A probability of 50% or higher predicts a rise. A flat price counts as no rise. This score includes forecasts marked ABSTAIN.",
+  mcc: "Matthews correlation coefficient measures how well predicted directions match actual directions. +1 is perfect, 0 indicates no association and −1 is perfectly reversed. A dash means only one direction was present in predictions or outcomes.",
+  ece: "Expected calibration error compares predicted probabilities with observed frequencies in ten probability bands. For example, if a 70% forecast comes true 60% of the time, the gap is 10 percentage points. Lower is better.",
+  brier: "Average squared difference between the predicted probability and the outcome, scored as 1 for a rise and 0 otherwise. Lower is better. A constant 50% forecast scores 0.25.",
+  rmse: "Root mean squared error measures the size of return errors in percentage points. Larger misses count more heavily. Lower is better. The reference predicts zero return.",
+  regime: "Market conditions at the forecast candle close. High volatility takes priority. Otherwise, the 24-hour move determines whether the market was bullish, bearish or sideways.",
+  bullish: "The price rose over the previous 24 hours by more than the estimated daily volatility.",
+  bearish: "The price fell over the previous 24 hours by more than the estimated daily volatility.",
+  sideways: "The 24-hour price move stayed within the estimated daily volatility range.",
+  high_volatility: "Recent price swings exceeded the 80th percentile of this asset’s volatility over the preceding 30 days. The price can move in either direction.",
+  unavailable: "The market label requires 24 consecutive hourly returns and at least 168 earlier volatility observations.",
+  trend: "The log return over the 24 hours ending at the forecast candle close. A positive value means the price rose during that period.",
+  volatility: "A measure of recent price swings. It uses the standard deviation of the last 24 hourly log returns, scaled to a full day.",
+  range: "The range uses past errors and aims to cover " + probability(data.intervalCoverage) + " of outcomes. Actual coverage can vary. New models use held-out data. Older models need " + data.minIntervalSamples + " completed forecasts from the same version.",
+  actual: "The observed log return from the source candle close to the target candle close. Pending means the target candle is still open. Unavailable means a valid comparison could not be made.",
+  error: "The distance between the forecast and the actual return, in percentage points. A forecast of +1% and an actual return of −1% give an error of 2 points. Mean error averages this distance over the matching completed forecasts.",
+  coverage: "How often the actual return fell within the estimated range. Only completed forecasts with a range count toward this total.",
   horizon: "The forecast horizon is how far ahead the model predicts from the last closed candle. Each timeline has separately trained models and its own forecast history.",
   availability: "Number of configured assets with a published forecast. A forecast may be stale if publishing has been delayed.",
   p_up: "Estimated probability that the price at the end of the forecast horizon will exceed the last closed candle price. 50% means an even chance according to the model.",
@@ -701,6 +891,7 @@ const tooltip = byId("tooltip");
 const PAGE_SIZE = 12;
 let activeIndex = -1;
 let metric = "p_up";
+let visibleRecords = [];
 let page = 0;
 let selected = null;
 let chartPoints = [];
@@ -718,6 +909,16 @@ function signalTag(signal) {
   const known = Object.hasOwn(styles, signal);
   const tag = element("span", known ? signal : "Unavailable", "tag " + (known ? styles[signal] : ""));
   if (known) tag.dataset.help = signal.toLowerCase();
+  return tag;
+}
+
+const regimeLabels = new Map(Array.from(byId("regime-filter").options, option => [option.value, option.textContent]));
+
+function regimeTag(record) {
+  const key = record?.regime ?? "unavailable";
+  const label = regimeLabels.get(key) ?? "Unavailable";
+  const tag = element("span", label, "regime " + key);
+  tag.dataset.help = key;
   return tag;
 }
 
@@ -835,7 +1036,13 @@ function renderCards() {
       metrics.append(item);
     }
     const stamp = element("span", asset.latest ? "Latest candle · " + formatDate(asset.latest.bar_time) + " UTC" : "No published forecast", "card-stamp");
-    button.append(heading, metrics, stamp);
+    if (asset.latest) {
+      const context = element("span", "", "card-context");
+      context.append(regimeTag(asset.latest), element("span", "24h " + logReturn(asset.latest.ret_log_24)));
+      button.append(heading, context, metrics, stamp);
+    } else {
+      button.append(heading, metrics, stamp);
+    }
     button.addEventListener("click", () => chooseAsset(index));
     return button;
   });
@@ -848,9 +1055,29 @@ function filteredRecords() {
   const reference = Math.max(...records.map(({entry}) => Date.parse(entry.bar_time)));
   const hours = byId("time-range").value;
   const signal = byId("signal-filter").value;
+  const regime = byId("regime-filter").value;
   const cutoff = hours === "all" ? -Infinity : reference - Number(hours) * 3600000;
   return records.filter(({entry}) => Date.parse(entry.bar_time) > cutoff
-    && (signal === "all" || entry.signal === signal));
+    && (signal === "all" || entry.signal === signal)
+    && (regime === "all" || (entry.regime ?? "unavailable") === regime));
+}
+
+function actualText(record) {
+  if (!record) return "—";
+  if (Number.isFinite(record.realized_return)) return logReturn(record.realized_return);
+  return record.outcome === "pending" ? "Pending" : "Unavailable";
+}
+
+function errorText(error) {
+  return Number.isFinite(error) ? (error * 100).toFixed(2) + " pp" : "—";
+}
+
+function absoluteError(record) {
+  return Number.isFinite(record?.realized_return) ? Math.abs(record.realized_return - record.exp_return) : NaN;
+}
+
+function insideRange(record) {
+  return record.realized_return >= record.interval[0] && record.realized_return <= record.interval[1];
 }
 
 function renderForecastDetails() {
@@ -864,7 +1091,17 @@ function renderForecastDetails() {
   byId("model-status").className = style;
   byId("selected-signal").replaceChildren(record ? signalTag(record.signal) : document.createTextNode("—"));
   byId("selected-probability").textContent = probability(record?.p_up);
+  byId("selected-regime").replaceChildren(record ? regimeTag(record) : document.createTextNode("—"));
+  byId("selected-trend").textContent = logReturn(record?.ret_log_24);
+  byId("selected-volatility").textContent = probability(record?.daily_volatility);
   byId("selected-return").textContent = logReturn(record?.exp_return);
+  byId("selected-actual").textContent = actualText(record);
+  byId("selected-error").textContent = errorText(absoluteError(record));
+  byId("selected-range").textContent = record?.interval ? record.interval.map(logReturn).join(" to ")
+    : record?.interval_samples != null ? record.interval_samples + " of " + data.minIntervalSamples + " needed"
+    : record ? "Unavailable" : "—";
+  byId("range-result").textContent = record?.interval && Number.isFinite(record.realized_return)
+    ? (insideRange(record) ? "Inside" : "Outside") : "—";
   byId("bar-time").textContent = formatDate(record?.bar_time);
   byId("target-time").textContent = record ? formatDate(Date.parse(record.bar_time) + (data.horizon + 1) * data.barSeconds * 1000) + " UTC" : "—";
   byId("predicted-at").textContent = formatDate(record?.predicted_at);
@@ -905,19 +1142,22 @@ function renderTable(records) {
     });
     dateCell.append(button);
     row.append(element("td", asset.symbol), dateCell, element("td", probability(entry.p_up)), element("td", logReturn(entry.exp_return)));
+    row.append(element("td", actualText(entry)), element("td", errorText(absoluteError(entry))));
     const signal = element("td");
     signal.append(signalTag(entry.signal));
     const version = element("td");
     const model = element("code", entry.model_version?.slice(0, 12) ?? "—");
     model.title = entry.model_version ?? "";
     version.append(model);
-    row.append(signal, version);
+    const regimeCell = element("td");
+    regimeCell.append(regimeTag(entry));
+    row.append(signal, regimeCell, version);
     return row;
   });
   if (!rows.length) {
     const row = element("tr");
     const cell = element("td", "No forecast records match these filters.", "empty");
-    cell.colSpan = 6;
+    cell.colSpan = 9;
     row.append(cell);
     rows.push(row);
   }
@@ -928,7 +1168,10 @@ function renderTable(records) {
 }
 
 function drawChart() {
-  const records = filteredRecords().filter(({entry}) => Number.isFinite(entry[metric]));
+  const comparison = metric === "comparison";
+  const key = comparison ? "exp_return" : metric;
+  const records = visibleRecords.filter(({entry}) => Number.isFinite(entry[key])
+    && (!comparison || Number.isFinite(entry.realized_return)));
   const empty = byId("chart-empty");
   const legend = byId("chart-legend");
   const assets = data.assets.filter((asset) => records.some((record) => record.asset === asset));
@@ -939,10 +1182,23 @@ function drawChart() {
     item.prepend(swatch);
     return item;
   }));
+  byId("comparison-summary").hidden = !comparison || !records.length;
+  if (comparison && records.length) {
+    const totalError = records.reduce((sum, {entry}) => sum + absoluteError(entry), 0);
+    const ranged = records.filter(({entry}) => entry.interval);
+    byId("mean-error").textContent = errorText(totalError / records.length) + " · " + records.length + " completed";
+    byId("coverage").textContent = ranged.length
+      ? ranged.filter(({entry}) => insideRange(entry)).length + " / " + ranged.length : "No ranges yet";
+    for (const label of ["Predicted", "Actual"]) {
+      const item = element("span", label);
+      item.prepend(element("i", "", label.toLowerCase()));
+      legend.append(item);
+    }
+  }
   chartPoints = [];
   canvas.hidden = !records.length;
   empty.hidden = !!records.length;
-  empty.textContent = "No forecasts match these filters.";
+  empty.textContent = comparison ? "No completed forecasts match these filters." : "No forecasts match these filters.";
   if (!records.length) return;
 
   const width = plot.clientWidth;
@@ -953,7 +1209,8 @@ function drawChart() {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   ctx.scale(density, density);
-  const extent = Math.max(0.005, ...records.map(({entry}) => Math.abs(entry[metric]))) * 1.12;
+  const extent = Math.max(0.005, ...records.map(({entry}) =>
+    Math.max(Math.abs(entry[key]), comparison ? Math.abs(entry.realized_return) : 0))) * 1.12;
   const low = metric === "p_up" ? 0 : -extent;
   const high = metric === "p_up" ? 1 : extent;
   const left = 56, right = width - 15, top = 14, bottom = height - 34;
@@ -985,13 +1242,19 @@ function drawChart() {
   for (const asset of assets) {
     const points = records.filter((record) => record.asset === asset)
       .sort((a, b) => Date.parse(a.entry.bar_time) - Date.parse(b.entry.bar_time))
-      .map((record) => ({...record, x: x(Date.parse(record.entry.bar_time)), y: y(record.entry[metric])}));
+      .map((record) => ({...record, x: x(Date.parse(record.entry.bar_time)), y: y(record.entry[key]),
+        actualY: comparison ? y(record.entry.realized_return) : null}));
     chartPoints.push(...points);
     ctx.strokeStyle = colors[data.assets.indexOf(asset) % colors.length];
     ctx.fillStyle = ctx.strokeStyle;
     ctx.lineWidth = 2;
     ctx.beginPath();
     points.forEach((point, index) => {
+      if (comparison) {
+        ctx.moveTo(point.x, point.y);
+        ctx.lineTo(point.x, point.actualY);
+        return;
+      }
       const previous = points[index - 1];
       if (previous && Date.parse(point.entry.bar_time) - Date.parse(previous.entry.bar_time) <= data.barSeconds * 1500) {
         ctx.lineTo(point.x, point.y);
@@ -1002,22 +1265,39 @@ function drawChart() {
       ctx.beginPath();
       ctx.arc(point.x, point.y, points.length <= 20 ? 3.5 : 2, 0, 2 * Math.PI);
       ctx.fill();
+      if (comparison) {
+        ctx.beginPath();
+        ctx.arc(point.x, point.actualY, 4, 0, 2 * Math.PI);
+        ctx.fillStyle = "#131c2d";
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = ctx.strokeStyle;
+      }
     }
   }
-  canvas.setAttribute("aria-label", (metric === "p_up" ? "Probability of rise" : "Expected log return")
+  canvas.setAttribute("aria-label", (comparison ? "Predicted and actual returns" : metric === "p_up" ? "Probability of rise" : "Expected log return")
     + " for " + assets.map((asset) => asset.symbol).join(", ") + ". " + records.length + " forecast records.");
   if (hover !== null) {
-    const nearest = chartPoints.reduce((best, point) =>
-      Math.hypot(point.x - hover.x, point.y - hover.y) < Math.hypot(best.x - hover.x, best.y - hover.y) ? point : best);
+    const nearest = nearestPoint();
     ctx.strokeStyle = "#b5c7ed";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(nearest.x, top);
     ctx.lineTo(nearest.x, bottom);
     ctx.stroke();
-    tooltip.textContent = nearest.asset.symbol + " · " + formatDate(nearest.entry.bar_time) + " UTC · " + formatValue(nearest.entry[metric]) + " · " + nearest.entry.signal;
+    const value = comparison ? "Predicted " + logReturn(nearest.entry.exp_return) + " · Actual " + actualText(nearest.entry)
+      : formatValue(nearest.entry[key]) + " · " + nearest.entry.signal;
+    tooltip.textContent = nearest.asset.symbol + " · " + formatDate(nearest.entry.bar_time) + " UTC · " + value
+      + " · " + regimeTag(nearest.entry).textContent;
     tooltip.hidden = false;
   }
+}
+
+function nearestPoint() {
+  const distance = (point) => Math.hypot(point.x - hover.x, Math.min(
+    Math.abs(point.y - hover.y), point.actualY === null ? Infinity : Math.abs(point.actualY - hover.y)
+  ));
+  return chartPoints.reduce((best, point) => distance(point) < distance(best) ? point : best);
 }
 
 function resetHover() {
@@ -1027,13 +1307,14 @@ function resetHover() {
 
 function render() {
   resetHover();
-  const records = filteredRecords();
+  visibleRecords = filteredRecords();
   const scope = activeIndex === -1 ? "All assets" : data.assets[activeIndex].symbol;
-  byId("filter-count").textContent = records.length + " matching forecasts";
-  byId("history-subtitle").textContent = scope + " · " + records.length + " forecast records · Select a chart point to inspect";
+  byId("filter-count").textContent = visibleRecords.length + " matching forecasts";
+  byId("history-subtitle").textContent = scope + " · " + visibleRecords.length + " forecast records · Select a chart point to inspect";
   byId("signals-subtitle").textContent = scope + " · Select a candle timestamp to inspect its forecast";
   renderForecastDetails();
-  renderTable(records);
+  renderPerformance();
+  renderTable(visibleRecords);
   drawChart();
 }
 
@@ -1045,32 +1326,39 @@ canvas.addEventListener("pointermove", (event) => {
 canvas.addEventListener("pointerleave", () => { resetHover(); drawChart(); });
 canvas.addEventListener("click", () => {
   if (!hover || !chartPoints.length) return;
-  selected = chartPoints.reduce((best, point) =>
-    Math.hypot(point.x - hover.x, point.y - hover.y) < Math.hypot(best.x - hover.x, best.y - hover.y) ? point : best);
+  selected = nearestPoint();
   renderForecastDetails();
-  renderTable(filteredRecords());
+  renderTable(visibleRecords);
 });
-document.querySelectorAll("[data-metric]").forEach((button) => {
-  button.addEventListener("click", () => {
-    metric = button.dataset.metric;
-    document.querySelectorAll("[data-metric]").forEach((control) => {
-      control.setAttribute("aria-pressed", String(control === button));
-    });
-    resetHover();
-    drawChart();
-  });
+function bindToggle(name, update) {
+  const controls = document.querySelectorAll("[data-" + name + "]");
+  controls.forEach(button => button.addEventListener("click", () => {
+    controls.forEach(control => control.setAttribute("aria-pressed", String(control === button)));
+    update(button.dataset[name]);
+  }));
+}
+
+bindToggle("metric", value => {
+  metric = value;
+  resetHover();
+  drawChart();
 });
 byId("all-assets").addEventListener("click", () => chooseAsset(-1));
-for (const id of ["time-range", "signal-filter"]) {
+bindToggle("performance", value => {
+  performanceView = value;
+  renderPerformance();
+});
+for (const id of ["time-range", "signal-filter", "regime-filter"]) {
   byId(id).addEventListener("change", () => { page = 0; selected = null; render(); });
 }
-byId("sort-order").addEventListener("change", () => { page = 0; renderTable(filteredRecords()); });
-byId("prev-page").addEventListener("click", () => { page--; renderTable(filteredRecords()); });
-byId("next-page").addEventListener("click", () => { page++; renderTable(filteredRecords()); });
+byId("sort-order").addEventListener("change", () => { page = 0; renderTable(visibleRecords); });
+byId("prev-page").addEventListener("click", () => { page--; renderTable(visibleRecords); });
+byId("next-page").addEventListener("click", () => { page++; renderTable(visibleRecords); });
 byId("clear-selection").addEventListener("click", () => { selected = null; render(); });
 byId("reset-filters").addEventListener("click", () => {
   byId("time-range").value = "all";
   byId("signal-filter").value = "all";
+  byId("regime-filter").value = "all";
   byId("sort-order").value = "newest";
   chooseAsset(-1);
 });
@@ -1116,6 +1404,7 @@ window.addEventListener("scroll", hideHelp, true);
 window.addEventListener("resize", hideHelp);
 
 byId("built").textContent = formatDate(data.builtAt);
+byId("range-label").textContent = Math.round(data.intervalCoverage * 100) + "% range";
 updateHorizonContext();
 renderHorizons();
 renderCards();
